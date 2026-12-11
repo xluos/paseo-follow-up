@@ -86,11 +86,52 @@ export type TextVars = { count?: number; [name: string]: string | number | undef
 /** Looks up one key in the chosen language. */
 export type Tr = (key: TextKey, vars?: TextVars) => string;
 
+export const ZH_CN = {
+  moves: {
+    signOff: "已读",
+    signOffHint: "标为已读并将此代理从待办列表中清除",
+    signOffNext: "已读并下一条",
+    later: "稍后",
+    laterOpen: "稍后…",
+    laterKey: "稍后 (L)",
+    laterSheet: "稍后提醒我",
+    laterBack: "到点回到「待你处理」",
+    laterUntil: "延后至 {{time}}",
+    laterStatus: "已延后",
+    signedOff: "已标为已读",
+    movedToLater: "已移至稍后",
+  },
+  laterChoices: {
+    hour: "1 小时后",
+    hourShort: "1 小时",
+    tonight: "今晚 18:00",
+    tomorrow: "明早 09:00",
+    nextEvent: "下个日程后",
+  },
+  commands: {
+    signOffNext: "Follow-up: 已读并下一条",
+    signOff: "Follow-up: 标为已读",
+    laterTomorrow: "Follow-up: 稍后（明早 09:00）",
+  },
+  settings: {
+    language: {
+      title: "语言",
+      label: "Follow-up 界面语言",
+      hint: "仅影响 Follow-up 插件界面，不影响 Paseo 其他部分。尚未翻译的文案会显示英文。",
+      sameAsPaseo: "跟随 Paseo",
+      sameAsPaseoNow: "跟随 Paseo（{{language}}）",
+    },
+  },
+} as const;
+
 /**
- * The languages Follow-up ships, in the SDK's `resources` shape. English only for now; a translation adds its file
- * here (and to LANGUAGE_NAMES). Tests add a test-only locale to prove the switch.
+ * The languages Follow-up ships, in the SDK's `resources` shape.
  */
-export const LOCALES: Record<string, TextResource> = { en: EN };
+export const LOCALES: Record<string, TextResource> = { en: EN, "zh-CN": ZH_CN };
+
+export function isZhLocale(locale: string | null | undefined): boolean {
+  return typeof locale === "string" && locale.toLowerCase().startsWith("zh");
+}
 
 /**
  * The languages on offer now: LOCALES, plus any a render run hands the page (`scripts/screenshots.mjs --only i18n`

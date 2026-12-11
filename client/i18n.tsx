@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { english, localesNow, resolveLocale, translator, type Tr } from "../shared/i18n";
+import { english, isZhLocale, localesNow, resolveLocale, translator, type Tr } from "../shared/i18n";
 import { displayValues } from "./display-store";
 import { subscribeDisplay } from "./display-store";
 
@@ -67,4 +67,15 @@ export function useText(): Tr {
 /** Outside React (⌘K items, the row menu's builder): the setting's language, or the app's from the host. */
 export function textNow(): Tr {
   return translator(resolveLocale(displayValues()?.language, appLocaleNow()));
+}
+
+/** True when Follow-up's active locale is Chinese (zh / zh-CN). */
+export function useIsZh(): boolean {
+  const app = useAppLocale();
+  const setting = useLanguageSetting();
+  return isZhLocale(resolveLocale(setting, app));
+}
+
+export function isZhNow(): boolean {
+  return isZhLocale(resolveLocale(displayValues()?.language, appLocaleNow()));
 }

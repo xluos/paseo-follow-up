@@ -1,6 +1,14 @@
-import { createContext, forwardRef, useContext, type ElementRef } from "react";
+import { createContext, forwardRef, useContext, type ElementRef, type ReactNode } from "react";
 import { Platform, Pressable as RNPressable, Text as RNText, type PressableProps, type TextProps } from "react-native";
 import { CONTROL_ROLES, selectableFor } from "./text-rules";
+import { useIsZh } from "./i18n";
+import { translateUiString } from "../shared/zh-ui";
+
+function localizeChildren(children: ReactNode): ReactNode {
+  if (typeof children === "string") return translateUiString(children);
+  if (Array.isArray(children)) return children.map(c => (typeof c === "string" ? translateUiString(c) : c));
+  return children;
+}
 
 /**
  * Follow-up's Text and Pressable. Every surface imports these, never react-native's (tests/selectable-text.test.ts).
@@ -14,7 +22,9 @@ export const copyable: true | undefined = Platform.OS === "web" ? true : undefin
 
 export const Text = forwardRef<ElementRef<typeof RNText>, TextProps>(function Text(props, ref) {
   const inControl = useContext(InControl);
-  return <RNText ref={ref} {...props} selectable={selectableFor(props.selectable, inControl, Platform.OS)} />;
+  const zh = useIsZh();
+  const children = zh ? localizeChildren(props.children) : props.children;
+  return <RNText ref={ref} {...props} selectable={selectableFor(props.selectable, inControl, Platform.OS)}>{children}</RNText>;
 });
 
 export const Pressable = forwardRef<ElementRef<typeof RNPressable>, PressableProps>(function Pressable(props, ref) {
