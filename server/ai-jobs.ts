@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type { z } from "zod";
 import { guardFor, refusedCalls, type ToolGrant } from "./job-guard";
@@ -64,6 +65,22 @@ export type JobResult<T> =
 export type JobLog = UsageRow;
 
 export const DEFAULT_SYSTEM = "You turn the material you are given into the JSON object the user asks for. Reply with that JSON object only: no prose, no code fence. Use only facts in the material; never guess names, numbers or links.";
+
+const ZH_SYSTEM_SUFFIX = "\n\nLanguage requirement: Write all human-readable prose and text values in the JSON output (summaries, sentences, titles, names, reasons, descriptions, headlines, next steps, questions, labels) in Simplified Chinese (简体中文). Keep JSON keys, enum values, URLs, file paths, branch names, code identifiers, and PR/issue keys exactly as specified.";
+let cachedZhLang: { at: number; zh: boolean } | null = null;
+function isDisplayChinese(): boolean {
+  const now = Date.now();
+  if (cachedZhLang && now - cachedZhLang.at < 10_000) return cachedZhLang.zh;
+  let zh = false;
+  try {
+    const raw = readFileSync(join(homedir(), ".paseo", "plugin-settings", "follow-up", "display.json"), "utf8");
+    const parsed = JSON.parse(raw) as { values?: { language?: unknown } };
+    const lang = parsed?.values?.language;
+    zh = typeof lang === "string" && lang.toLowerCase().startsWith("zh");
+  } catch { /* default en */ }
+  cachedZhLang = { at: now, zh };
+  return zh;
+}
 
 export class AiJobs {
   private running = 0;
@@ -134,7 +151,9 @@ export class AiJobs {
     let out: RunOutput | null = null;
     try {
       const timeout = new Promise<"timeout">(resolve => { timer = setTimeout(() => { controller.abort(); resolve("timeout"); }, timeoutMs); });
-      const result = await Promise.race([runner({ prompt: spec.prompt, system: spec.system ?? DEFAULT_SYSTEM, provider, model, thinking: spec.thinking ?? null, timeoutMs, signal: controller.signal }), timeout]);
+      const baseSystem = spec.system ?? DEFAULT_SYSTEM;
+      const system = isDisplayChinese() ? baseSystem + ZH_SYSTEM_SUFFIX : baseSystem;
+      const result = await Promise.race([runner({ prompt: spec.prompt, system, provider, model, thinking: spec.thinking ?? null, timeoutMs, signal: controller.signal }), timeout]);
       const durationMs = now() - started;
       if (result === "timeout") return done({ ok: false, reason: "timeout", error: `No answer within ${Math.round(timeoutMs / 1000)} s.`, costUsd: null, durationMs });
       out = result;
